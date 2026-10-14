@@ -55,6 +55,8 @@ export default defineConfig(({ mode }) => {
     server: {
       host: true,
       port,
+      // Served through Caddy at financial.example.org
+      allowedHosts: ['.example.org'],
       proxy: {
         '/api': {
           target: env.VITE_API_PROXY_TARGET || 'http://localhost:3000',
