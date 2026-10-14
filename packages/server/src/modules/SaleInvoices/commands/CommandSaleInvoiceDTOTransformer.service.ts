@@ -157,6 +157,7 @@ export class CommandSaleInvoiceDTOTransformer {
    * @returns {number}
    */
   private getDueBalanceItemEntries = (entries: ItemEntry[]) => {
-    return sumBy(entries, (e) => e.amount);
+    // Net of the line-item discount, consistent with receipts, estimates and bills.
+    return sumBy(entries, (e) => ItemEntry.calcAmount(e));
   };
 }
