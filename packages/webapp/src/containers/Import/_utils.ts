@@ -18,6 +18,7 @@ import {
 import type { ImportFileMetaMap, ImportFileMappingFormValues } from './_types';
 import type { ImportMappingBody } from '@bigcapital/sdk-ts';
 import { deepdash, transformToForm } from '@/utils';
+import { findSheetColumnForField } from './_aliases';
 
 export const getFieldKey = (key: string, group = ''): string => {
   return group ? `${group}.${key}` : key;
@@ -63,17 +64,28 @@ const getInitialDefaultValues = (
   entityColumns: EntityColumn[],
   sheetColumns: SheetColumn[],
 ): Record<string, string> => {
-  return entityColumns.reduce((acc, { fields, groupKey }) => {
-    fields.forEach(({ key, name }) => {
-      const _name = lowerCase(name);
-      const _matched = sheetColumns.find(
-        (column) => lowerCase(column) === _name,
-      );
-      const _key = groupKey ? `${groupKey}.${key}` : key;
-      const _value = _matched ? _matched : '';
+  const fieldRefs = entityColumns.flatMap(({ fields, groupKey }) =>
+    fields.map(({ key, name }) => ({
+      name,
+      path: groupKey ? `${groupKey}.${key}` : key,
+    })),
+  );
+  // Exact name matches take priority, so aliases only fill what is left.
+  const exact = new Map(
+    fieldRefs.map(({ name, path }) => [
+      path,
+      sheetColumns.find((column) => lowerCase(column) === lowerCase(name)),
+    ]),
+  );
+  const claimed = new Set<string>(
+    [...exact.values()].filter((value): value is string => !!value),
+  );
 
-      set(acc, _key, _value);
-    });
+  return fieldRefs.reduce((acc, { name, path }) => {
+    const matched =
+      exact.get(path) ?? findSheetColumnForField(name, sheetColumns, claimed);
+    if (matched) claimed.add(matched);
+    set(acc, path, matched ?? '');
     return acc;
   }, {});
 };
