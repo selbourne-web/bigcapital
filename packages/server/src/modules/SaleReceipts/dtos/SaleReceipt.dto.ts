@@ -173,6 +173,15 @@ export class CommandSaleReceiptDto {
     example: 1,
   })
   adjustment?: number;
+
+  @IsOptional()
+  @IsBoolean()
+  @ApiProperty({
+    description: 'Whether the line amounts include tax',
+    required: false,
+    example: false,
+  })
+  isInclusiveTax?: boolean;
 }
 
 export class CreateSaleReceiptDto extends CommandSaleReceiptDto {}

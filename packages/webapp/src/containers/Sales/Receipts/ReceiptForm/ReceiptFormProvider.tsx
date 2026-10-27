@@ -10,6 +10,7 @@ import type {
   Warehouse,
   Branch,
   PdfTemplateResponse,
+  TaxRate,
 } from '@bigcapital/sdk-ts';
 import { Features } from '@/constants';
 import {
@@ -25,6 +26,7 @@ import {
   useGetReceiptState,
 } from '@/hooks/query';
 import { useGetPdfTemplates } from '@/hooks/query/pdf-templates';
+import { useTaxRates } from '@/hooks/query/tax-rates';
 import { useFeatureCan } from '@/hooks/state';
 
 type ReceiptFormSubmitPayload = {
@@ -39,6 +41,7 @@ type ReceiptFormContextValue = {
   accounts: Account[];
   customers: Customer[];
   items: Item[];
+  taxRates: TaxRate[];
   branches: Branch[];
   warehouses: Warehouse[];
   submitPayload: ReceiptFormSubmitPayload | undefined;
@@ -48,6 +51,7 @@ type ReceiptFormContextValue = {
   isAccountsLoading: boolean;
   isCustomersLoading: boolean;
   isItemsLoading: boolean;
+  isTaxRatesLoading: boolean;
   isWarehouesLoading: boolean;
   isBranchesLoading: boolean;
   isFeatureLoading: boolean;
@@ -93,10 +97,15 @@ function ReceiptFormProvider({
   const { featureCan } = useFeatureCan();
   const isWarehouseFeatureCan = featureCan(Features.Warehouses);
   const isBranchFeatureCan = featureCan(Features.Branches);
+  const isSalesTaxFeatureCan = featureCan(Features.SalesTax);
 
   // Fetch sale receipt details.
   const { data: receipt, isLoading: isReceiptLoading } = useReceipt(receiptId, {
     enabled: !!receiptId,
+  });
+  // Fetch tax rates.
+  const { data: taxRates, isLoading: isTaxRatesLoading } = useTaxRates({
+    enabled: isSalesTaxFeatureCan,
   });
   // Fetch accounts list.
   const { data: accounts, isLoading: isAccountsLoading } = useAccounts();
@@ -175,6 +184,7 @@ function ReceiptFormProvider({
     isCustomersLoading ||
     isItemsLoading ||
     isSettingLoading ||
+    isTaxRatesLoading ||
     isBrandingTemplatesLoading ||
     isSaleReceiptStateLoading;
 
@@ -184,6 +194,7 @@ function ReceiptFormProvider({
     accounts: accounts ?? [],
     customers: customersData?.data ?? [],
     items: itemsData?.data ?? [],
+    taxRates: taxRates ?? [],
     branches: branches ?? [],
     warehouses: warehouses ?? [],
     submitPayload,
@@ -193,6 +204,7 @@ function ReceiptFormProvider({
     isAccountsLoading,
     isCustomersLoading,
     isItemsLoading,
+    isTaxRatesLoading,
     isWarehouesLoading,
     isBranchesLoading,
     isFeatureLoading,

@@ -5,6 +5,7 @@ import { AdjustmentTotalLine } from '../../Invoices/InvoiceForm/AdjustmentTotalL
 import { DiscountTotalLine } from '../../Invoices/InvoiceForm/DiscountTotalLine';
 import {
   useReceiptAdjustmentFormatted,
+  useReceiptAggregatedTaxRates,
   useReceiptDiscountAmountFormatted,
   useReceiptDueAmountFormatted,
   useReceiptPaidAmountFormatted,
@@ -19,11 +20,18 @@ import {
   TotalLineBorderStyle,
   TotalLineTextStyle,
 } from '@/components';
+import { Features } from '@/constants';
+import { useFeatureCan } from '@/hooks/state';
+import { TaxType } from '@/interfaces/TaxRates';
 
 export function ReceiptFormFooterRight() {
   const {
-    values: { currencyCode },
+    values: { currencyCode, inclusiveExclusiveTax },
   } = useFormikContext<ReceiptFormValues>();
+
+  const { featureCan } = useFeatureCan();
+  const isSalesTaxFeatureCan = featureCan(Features.SalesTax);
+  const taxEntries = useReceiptAggregatedTaxRates();
 
   const paidAmountFormatted = useReceiptPaidAmountFormatted();
   const dueAmountFormatted = useReceiptDueAmountFormatted();
@@ -37,7 +45,14 @@ export function ReceiptFormFooterRight() {
   return (
     <ReceiptTotalLines labelColWidth={'180px'} amountColWidth={'180px'}>
       <TotalLine
-        title={<T id={'receipt_form.label.subtotal'} />}
+        title={
+          isSalesTaxFeatureCan &&
+          inclusiveExclusiveTax === TaxType.Inclusive ? (
+            'Subtotal (Tax Inclusive)'
+          ) : (
+            <T id={'receipt_form.label.subtotal'} />
+          )
+        }
         value={subtotalFormatted}
       />
       <DiscountTotalLine
@@ -45,6 +60,15 @@ export function ReceiptFormFooterRight() {
         discountAmount={discountAmount}
       />
       <AdjustmentTotalLine adjustmentAmount={adjustmentAmount} />
+      {isSalesTaxFeatureCan &&
+        taxEntries.map((tax, index) => (
+          <TotalLine
+            key={index}
+            title={tax.label}
+            value={tax.taxAmountFormatted}
+            borderStyle={TotalLineBorderStyle.None}
+          />
+        ))}
       <TotalLine
         title={<T id={'receipt_form.label.total'} />}
         value={totalFormatted}

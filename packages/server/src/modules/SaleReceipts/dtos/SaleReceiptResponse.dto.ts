@@ -167,6 +167,20 @@ export class SaleReceiptResponseDto {
   adjustment?: number;
 
   @ApiProperty({
+    description: 'Whether the line amounts include tax',
+    example: false,
+    required: false,
+  })
+  isInclusiveTax?: boolean;
+
+  @ApiProperty({
+    description: 'The total tax amount of the receipt lines',
+    example: 17.5,
+    required: false,
+  })
+  taxAmountWithheld?: number;
+
+  @ApiProperty({
     description: 'The subtotal amount before discount and adjustments',
     example: 900,
   })

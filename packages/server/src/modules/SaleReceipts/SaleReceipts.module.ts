@@ -11,6 +11,7 @@ import { CloseSaleReceipt } from './commands/CloseSaleReceipt.service';
 import { SaleReceiptsPdfService } from './queries/SaleReceiptsPdf.service';
 import { GetSaleReceiptState } from './queries/GetSaleReceiptState.service';
 import { ItemsModule } from '../Items/Items.module';
+import { TaxRatesModule } from '../TaxRates/TaxRate.module';
 import { SaleReceiptDTOTransformer } from './commands/SaleReceiptDTOTransformer.service';
 import { SaleReceiptValidators } from './commands/SaleReceiptValidators.service';
 import { ChromiumlyTenancyModule } from '../ChromiumlyTenancy/ChromiumlyTenancy.module';
@@ -57,6 +58,7 @@ import { ValidateBulkDeleteSaleReceiptsService } from './ValidateBulkDeleteSaleR
   imports: [
     TenancyModule,
     ItemsModule,
+    TaxRatesModule,
     ChromiumlyTenancyModule,
     TemplateInjectableModule,
     BranchesModule,

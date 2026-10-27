@@ -17,6 +17,7 @@ export class SaleReceiptTransformer extends Transformer {
       'formattedCreatedAt',
       'subtotalFormatted',
       'subtotalLocalFormatted',
+      'taxAmountWithheldFormatted',
       'totalFormatted',
       'totalLocalFormatted',
 
@@ -71,6 +72,17 @@ export class SaleReceiptTransformer extends Transformer {
    */
   protected subtotalLocalFormatted = (receipt: SaleReceipt): string => {
     return this.formatNumber(receipt.subtotalLocal, {
+      currencyCode: receipt.currencyCode,
+    });
+  };
+
+  /**
+   * Retrieves the formatted tax amount withheld.
+   * @param {SaleReceipt} receipt
+   * @returns {string}
+   */
+  protected taxAmountWithheldFormatted = (receipt: SaleReceipt): string => {
+    return this.formatNumber(receipt.taxAmountWithheld || 0, {
       currencyCode: receipt.currencyCode,
     });
   };

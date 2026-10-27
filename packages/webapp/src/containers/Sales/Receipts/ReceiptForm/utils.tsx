@@ -1,5 +1,5 @@
 import { useFormikContext } from 'formik';
-import { omit, first } from 'lodash';
+import { omit, first, sumBy } from 'lodash';
 import moment from 'moment';
 import React from 'react';
 import intl from 'react-intl-universal';
@@ -14,8 +14,12 @@ import {
   updateItemsEntriesTotal,
   ensureEntriesHaveEmptyLine,
   getEntriesTotal,
+  aggregateItemEntriesTaxRates,
+  assignEntriesTaxAmount,
 } from '@/containers/Entries/utils';
+import type { AggregatedTaxRate } from '@/containers/Sales/Invoices/InvoiceForm/utils';
 import { useCurrentOrganizationBaseCurrency } from '@/hooks/query';
+import { TaxType } from '@/interfaces/TaxRates';
 import {
   defaultFastFieldShouldUpdate,
   repeatValue,
@@ -34,6 +38,9 @@ export type ReceiptEntry = {
   quantity: string | number;
   description: string;
   amount: string | number;
+  taxRateId: string | number;
+  taxRate: string | number;
+  taxAmount: string | number;
 };
 
 export type ReceiptFormValues = {
@@ -57,6 +64,7 @@ export type ReceiptFormValues = {
   discount: string | number;
   discountType: 'amount' | 'percentage';
   adjustment: string | number;
+  inclusiveExclusiveTax: TaxType;
 };
 
 export const defaultReceiptEntry: ReceiptEntry = {
@@ -67,6 +75,9 @@ export const defaultReceiptEntry: ReceiptEntry = {
   quantity: '',
   description: '',
   amount: '',
+  taxRateId: '',
+  taxRate: '',
+  taxAmount: '',
 };
 
 const defaultReceiptEntryReq = {
@@ -76,6 +87,7 @@ const defaultReceiptEntryReq = {
   discount: '',
   quantity: '',
   description: '',
+  taxRateId: '',
 };
 
 export const defaultReceipt: ReceiptFormValues = {
@@ -98,6 +110,7 @@ export const defaultReceipt: ReceiptFormValues = {
   discount: '',
   discountType: 'amount',
   adjustment: '',
+  inclusiveExclusiveTax: TaxType.Inclusive,
 };
 
 const ERRORS = {
@@ -108,6 +121,7 @@ const ERRORS = {
 type FastFieldShouldUpdateProps = {
   shouldUpdateDeps?: { items?: unknown[] };
   items?: unknown;
+  taxRates?: unknown;
   [key: string]: unknown;
 };
 
@@ -141,6 +155,10 @@ export function transformToEditForm(
   return {
     ...defaultReceipt,
     ...(transformToForm(receipt, defaultReceipt) as Partial<ReceiptFormValues>),
+    inclusiveExclusiveTax: (receipt as { isInclusiveTax?: boolean })
+      .isInclusiveTax
+      ? TaxType.Inclusive
+      : TaxType.Exclusive,
     entries,
     attachments,
   };
@@ -155,6 +173,7 @@ export const entriesFieldShouldUpdate = (
 ): boolean => {
   return (
     newProps.items !== oldProps.items ||
+    newProps.taxRates !== oldProps.taxRates ||
     defaultFastFieldShouldUpdate(newProps, oldProps)
   );
 };
@@ -220,10 +239,15 @@ export const transformFormValuesToRequest = (
   const attachments = transformAttachmentsToRequest(values);
 
   return {
-    ...omit(values, ['receiptNumberManually', 'receiptNumber']),
+    ...omit(values, [
+      'receiptNumberManually',
+      'receiptNumber',
+      'inclusiveExclusiveTax',
+    ]),
     ...(values.receiptNumberManually && {
       receiptNumber: values.receiptNumber,
     }),
+    isInclusiveTax: values.inclusiveExclusiveTax === TaxType.Inclusive,
     entries: entries.map((entry) => ({
       ...transformToForm(entry, defaultReceiptEntryReq),
     })),
@@ -338,15 +362,64 @@ export const useReceiptAdjustmentFormatted = () => {
 };
 
 /**
- * Retrieves the receipt total.
+ * Re-calculates the entries tax amount when the inclusive/exclusive mode changes.
+ */
+export const composeEntriesOnEditInclusiveTax = (
+  inclusiveExclusiveTax: string,
+  entries: ReceiptEntry[],
+): ReceiptEntry[] => {
+  return assignEntriesTaxAmount(
+    inclusiveExclusiveTax === TaxType.Inclusive,
+    entries,
+  ) as ReceiptEntry[];
+};
+
+/**
+ * Retrieves the receipt aggregated tax rates.
+ */
+export const useReceiptAggregatedTaxRates = (): AggregatedTaxRate[] => {
+  const { values } = useFormikContext<ReceiptFormValues>();
+  const { taxRates } = useReceiptFormContext();
+
+  const aggregateTaxRates = React.useMemo(
+    () => aggregateItemEntriesTaxRates(values.currencyCode, taxRates),
+    [values.currencyCode, taxRates],
+  );
+  return React.useMemo(
+    () => aggregateTaxRates(values.entries) as AggregatedTaxRate[],
+    [aggregateTaxRates, values.entries],
+  );
+};
+
+/**
+ * Retrieves the receipt total tax amount.
+ */
+export const useReceiptTotalTaxAmount = (): number => {
+  const { values } = useFormikContext<ReceiptFormValues>();
+
+  return React.useMemo(
+    () => sumBy(values.entries, (entry) => toSafeNumber(entry.taxAmount)),
+    [values.entries],
+  );
+};
+
+/**
+ * Retrieves the receipt total. Exclusive tax is added on top of the subtotal,
+ * inclusive tax is already part of the line amounts.
  * @returns {number}
  */
 export const useReceiptTotal = () => {
   const subtotal = useReceiptSubtotal();
   const adjustmentAmount = useReceiptAdjustmentAmount();
   const discountAmount = useReceiptDiscountAmount();
+  const totalTaxAmount = useReceiptTotalTaxAmount();
+  const { values } = useFormikContext<ReceiptFormValues>();
 
-  return subtotal - discountAmount + adjustmentAmount;
+  const total = subtotal - discountAmount + adjustmentAmount;
+
+  return values.inclusiveExclusiveTax === TaxType.Exclusive
+    ? total + totalTaxAmount
+    : total;
 };
 
 /**

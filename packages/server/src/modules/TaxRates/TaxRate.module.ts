@@ -13,6 +13,8 @@ import { ItemEntriesTaxTransactions } from './ItemEntriesTaxTransactions.service
 import { GetTaxRatesService } from './queries/GetTaxRates.service';
 import { WriteBillTaxTransactionsSubscriber } from './subscribers/WriteBillTaxTransactionsSubscriber';
 import { WriteInvoiceTaxTransactionsSubscriber } from './subscribers/WriteInvoiceTaxTransactionsSubscriber';
+import { WriteReceiptTaxTransactionsSubscriber } from './subscribers/WriteReceiptTaxTransactionsSubscriber';
+import { SaleReceiptTaxRateValidateSubscriber } from './subscribers/SaleReceiptTaxRateValidateSubscriber';
 import { BillTaxRateValidateSubscriber } from './subscribers/BillTaxRateValidateSubscriber';
 import { SaleInvoiceTaxRateValidateSubscriber } from './subscribers/SaleInvoiceTaxRateValidateSubscriber';
 import { SyncItemTaxRateOnEditTaxSubscriber } from './subscribers/SyncItemTaxRateOnEditTaxSubscriber';
@@ -43,6 +45,8 @@ const models = [RegisterTenancyModel(TaxRateTransaction)];
     ItemEntriesTaxTransactions,
     WriteBillTaxTransactionsSubscriber,
     WriteInvoiceTaxTransactionsSubscriber,
+    WriteReceiptTaxTransactionsSubscriber,
+    SaleReceiptTaxRateValidateSubscriber,
     BillTaxRateValidateSubscriber,
     SaleInvoiceTaxRateValidateSubscriber,
     SyncItemTaxRateOnEditTaxSubscriber,

@@ -12,6 +12,7 @@ import { BrandingTemplateDTOTransformer } from '@/modules/PdfTemplate/BrandingTe
 import { ItemEntry } from '@/modules/TransactionItemEntry/models/ItemEntry';
 import { formatDateFields } from '@/utils/format-date-fields';
 import { assocItemEntriesDefaultIndex } from '@/utils/associate-item-entries-index';
+import { ItemEntriesTaxTransactions } from '@/modules/TaxRates/ItemEntriesTaxTransactions.service';
 import { SaleReceipt } from '../models/SaleReceipt';
 import { Customer } from '@/modules/Customers/models/Customer';
 import { TenantModelProxy } from '@/modules/System/models/TenantBaseModel';
@@ -29,6 +30,7 @@ export class SaleReceiptDTOTransformer {
    * @param {SaleReceiptValidators} validators - Sale receipt validators.
    * @param {SaleReceiptIncrement} receiptIncrement - Sale receipt increment.
    * @param {BrandingTemplateDTOTransformer} brandingTemplatesTransformer - Branding template DTO transformer.
+   * @param {ItemEntriesTaxTransactions} taxDTOTransformer - Item entries tax transactions.
    * @param {typeof ItemEntry} itemEntryModel - Item entry model.
    */
   constructor(
@@ -38,6 +40,7 @@ export class SaleReceiptDTOTransformer {
     private readonly validators: SaleReceiptValidators,
     private readonly receiptIncrement: SaleReceiptIncrement,
     private readonly brandingTemplatesTransformer: BrandingTemplateDTOTransformer,
+    private readonly taxDTOTransformer: ItemEntriesTaxTransactions,
 
     @Inject(ItemEntry.name)
     private readonly itemEntryModel: TenantModelProxy<typeof ItemEntry>,
@@ -71,20 +74,29 @@ export class SaleReceiptDTOTransformer {
 
     const initialEntries = saleReceiptDTO.entries.map((entry) => ({
       reference_type: 'SaleReceipt',
+      isInclusiveTax: saleReceiptDTO.isInclusiveTax,
       ...entry,
     }));
     const asyncEntries = await composeAsync(
+      // Associate tax rate from tax id to entries.
+      this.taxDTOTransformer.assocTaxRateFromTaxIdToEntries,
+      // Associate tax rate id from tax code to entries.
+      this.taxDTOTransformer.assocTaxRateIdFromCodeToEntries,
       // Sets default cost and sell account to receipt items entries.
       this.itemsEntriesService.setItemsEntriesDefaultAccounts,
     )(initialEntries);
 
     const entries = R.compose(
+      // Remove tax code from entries.
+      R.map(R.omit(['taxCode'])),
       // Associate the default index for each item entry.
       assocItemEntriesDefaultIndex,
     )(asyncEntries);
 
     const initialDTO = {
       amount,
+      // Reset on edit; overwritten below when the lines carry tax.
+      taxAmountWithheld: 0,
       ...formatDateFields(
         omit(saleReceiptDTO, ['closed', 'entries', 'attachments']),
         ['receiptDate'],
@@ -109,6 +121,8 @@ export class SaleReceiptDTOTransformer {
       ),
     )(initialDTO);
 
-    return asyncDto;
+    return R.compose(this.taxDTOTransformer.assocTaxAmountWithheldFromEntries)(
+      asyncDto,
+    );
   }
 }

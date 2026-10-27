@@ -10,6 +10,7 @@ export class SaleReceiptGL {
   private saleReceipt: SaleReceipt;
   private discountAccountId: number;
   private otherChargesAccountId: number;
+  private taxPayableAccountId: number;
 
   /**
    * Constructor method.
@@ -36,6 +37,39 @@ export class SaleReceiptGL {
     this.otherChargesAccountId = otherChargesAccountId;
     return this;
   }
+
+  /**
+   * Sets the tax payable account id.
+   * @param {number} taxPayableAccountId - Tax payable account id.
+   */
+  setTaxPayableAccountId(taxPayableAccountId: number) {
+    this.taxPayableAccountId = taxPayableAccountId;
+    return this;
+  }
+
+  /**
+   * Retrieves the tax payable GL entry of the given item entry.
+   * @param {ItemEntry} entry - Item entry.
+   * @param {number} index - Index.
+   * @returns {ILedgerEntry}
+   */
+  private getReceiptTaxEntry = (
+    entry: ItemEntry,
+    index: number,
+  ): ILedgerEntry => {
+    const commonEntry = this.getIncomeGLCommonEntry();
+
+    return {
+      ...commonEntry,
+      credit: entry.taxAmount * this.saleReceipt.exchangeRate,
+      accountId: this.taxPayableAccountId,
+      index: index + 1,
+      indexGroup: 30,
+      accountNormal: AccountNormal.CREDIT,
+      taxRateId: entry.taxRateId,
+      taxRate: entry.taxRate,
+    };
+  };
 
   /**
    * Retrieves the income GL common entry.
@@ -148,11 +182,20 @@ export class SaleReceiptGL {
     const creditEntries = this.saleReceipt.entries.map((e, index) =>
       getItemEntry(e, index),
     );
+    const taxEntries = this.saleReceipt.entries
+      .filter((entry) => entry.taxAmount > 0)
+      .map((entry, index) => this.getReceiptTaxEntry(entry, index));
     const depositEntry = this.getReceiptDepositEntry();
     const discountEntry = this.getDiscountEntry();
     const adjustmentEntry = this.getAdjustmentEntry();
 
-    return [depositEntry, ...creditEntries, discountEntry, adjustmentEntry];
+    return [
+      depositEntry,
+      ...creditEntries,
+      ...taxEntries,
+      discountEntry,
+      adjustmentEntry,
+    ];
   };
 
   /**

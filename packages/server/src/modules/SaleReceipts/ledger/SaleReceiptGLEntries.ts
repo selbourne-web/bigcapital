@@ -37,8 +37,13 @@ export class SaleReceiptGLEntries {
     const otherChargesAccount =
       await this.accountRepository.findOrCreateOtherChargesAccount({}, trx);
 
+    // Find or create the tax payable account.
+    const taxPayableAccount =
+      await this.accountRepository.findOrCreateTaxPayable({}, trx);
+
     // Retrieves the income ledger.
     const incomeLedger = new SaleReceiptGL(saleReceipt)
+      .setTaxPayableAccountId(taxPayableAccount.id)
       .setDiscountAccountId(discountAccount.id)
       .setOtherChargesAccountId(otherChargesAccount.id)
       .getIncomeLedger();

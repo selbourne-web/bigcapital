@@ -19,6 +19,7 @@ import { ReceiptFormFooter } from './ReceiptFormFooter';
 import { ReceiptFormHeader as ReceiptFromHeader } from './ReceiptFormHeader';
 import { useReceiptFormContext } from './ReceiptFormProvider';
 import { ReceiptFormTopBar } from './ReceiptFormTopbar';
+import { ReceiptFormActions } from './ReceiptFormActions';
 import { ReceiptItemsEntriesEditor } from './ReceiptItemsEntriesEditor';
 import {
   transformToEditForm,
@@ -173,6 +174,7 @@ function ReceiptFormRoot({}: ReceiptFormRootProps) {
           <PageForm.Body>
             <ReceiptFormTopBar />
             <ReceiptFromHeader />
+            <ReceiptFormActions />
             <ReceiptItemsEntriesEditor />
             <ReceiptFormFooter />
           </PageForm.Body>
