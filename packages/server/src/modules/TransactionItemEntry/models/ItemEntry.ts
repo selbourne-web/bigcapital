@@ -171,9 +171,13 @@ export class ItemEntry extends BaseModel {
    * @returns {number}
    */
   get taxAmount() {
+    // A line without a tax rate carries no tax; `undefined` would otherwise
+    // yield NaN and poison the document-level tax total.
+    const taxRate = this.taxRate || 0;
+
     return this.isInclusiveTax
-      ? getInclusiveTaxAmount(this.amount, this.taxRate)
-      : getExlusiveTaxAmount(this.amount, this.taxRate);
+      ? getInclusiveTaxAmount(this.amount, taxRate)
+      : getExlusiveTaxAmount(this.amount, taxRate);
   }
 
   /**
